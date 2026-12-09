@@ -1,312 +1,469 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101014">
-  <meta name="description" content="LE GAME SHOP PS4 Offline Host">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b0e">
+  <meta name="description" content="LGS PS4 Host - Offline Preparation Interface">
   <title>LGS PS4 Host</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <div class="app-shell">
 
+<body>
+  <main class="app-shell">
+
+    <!-- HEADER -->
     <header class="topbar">
-      <a class="brand" href="#" aria-label="LE GAME SHOP">
+      <a class="brand" href="#" aria-label="LGS">
         <span class="brand-mark">LGS</span>
         <span class="brand-copy">
-          <strong>LE GAME SHOP</strong>
+          <strong>LGS</strong>
           <small>PS4 HOST PROJECT</small>
         </span>
       </a>
+
       <span class="firmware-pill">FIRMWARE 13.52 ONLY</span>
     </header>
 
-    <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="eyebrow">
+        <span class="live-dot"></span>
+        LGS OFFLINE HOST INTERFACE
+      </div>
 
-      <section class="hero">
-        <div class="eyebrow">
-          <span class="live-dot"></span>
-          OFFLINE HOST INTERFACE · DEVELOPMENT
-        </div>
+      <h1>PS4 <span>HOST</span><br>PREPARATION</h1>
 
-        <h1>PS4 <span>GOLDHEN</span><br>ACTIVATION CENTER</h1>
+      <p class="hero-copy">
+        Ikuti setiap tahapan sesuai petunjuk sebelum melanjutkan
+        ke tahap berikutnya.
+      </p>
 
-        <p class="hero-copy">
-          Ikuti setiap tahapan secara berurutan untuk menjalankan prosedur.
-        </p>
-
-        <div class="device-tags">
+      <div class="device-tags">
         <span>PS4 FAT</span>
         <span>PS4 SLIM</span>
         <span>PS4 PRO</span>
         <span>FW 13.52</span>
         <span>GOLDHEN</span>
       </div>
-      </section>
+    </section>
 
-      <section class="notice" aria-label="Peringatan kompatibilitas">
-        <div class="notice-icon">!</div>
+    <!-- NOTICE -->
+    <section class="notice">
+      <div class="notice-icon">!</div>
+      <div>
+        <strong>Informasi kompatibilitas</strong>
+        <p>
+          Target proyek adalah PS4 Fat, Slim, dan Pro firmware 13.52.
+          Kompatibilitas setiap model tetap memerlukan pengujian langsung.
+          Versi ini belum menyertakan mesin aktivasi GoldHEN.
+        </p>
+      </div>
+    </section>
+
+    <!-- OVERALL STATUS -->
+    <section class="panel workflow-panel">
+      <div class="panel-heading">
         <div>
-          <strong>Periksa firmware sebelum melanjutkan</strong>
-          <p>
-            Versi awal proyek ini ditujukan untuk PS4 Fat firmware 13.52.
-            Pastikan perangkat sesuai sebelum mengikuti panduan.
-          </p>
+          <span class="step">LGS</span>
+          <h2>Status Prosedur</h2>
         </div>
-      </section>
+        <span class="status status-idle" id="overallStatus">
+          BELUM DIMULAI
+        </span>
+      </div>
 
-      <!-- PROGRESS TAHAPAN -->
-      <section class="panel workflow-panel">
-        <div class="panel-heading">
+      <!-- WORKFLOW TRACK -->
+      <div class="workflow-track">
+
+        <div class="workflow-item active" id="stepIndicator0">
+          <span class="workflow-number">0</span>
+          <span>Cache</span>
+        </div>
+
+        <div class="workflow-line" id="workflowLine0"></div>
+
+        <div class="workflow-item locked" id="stepIndicator1">
+          <span class="workflow-number">1</span>
+          <span>Offline</span>
+        </div>
+
+        <div class="workflow-line" id="workflowLine1"></div>
+
+        <div class="workflow-item locked" id="stepIndicator2">
+          <span class="workflow-number">2</span>
+          <span>Persiapan</span>
+        </div>
+
+        <div class="workflow-line" id="workflowLine2"></div>
+
+        <div class="workflow-item locked" id="stepIndicator3">
+          <span class="workflow-number">3</span>
+          <span>Aktivasi</span>
+        </div>
+
+        <div class="workflow-line" id="workflowLine3"></div>
+
+        <div class="workflow-item locked" id="stepIndicator4">
+          <span class="workflow-number">4</span>
+          <span>Cooldown</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- STEP 0: ONLINE CACHE PREPARATION -->
+    <section class="panel workflow-step current-step" id="step0Panel">
+      <div class="panel-heading">
+        <div>
+          <span class="step">00</span>
+          <h2>Persiapan Online</h2>
+        </div>
+        <span class="status status-idle" id="cacheStatus">
+          BELUM DIPERIKSA
+        </span>
+      </div>
+
+      <p class="muted">
+        PS4 harus terhubung ke internet pada tahap ini.
+        Website akan memeriksa dukungan penyimpanan offline dan
+        menyiapkan resource website yang diperlukan.
+      </p>
+
+      <div class="lock-message" id="cacheSupportMessage">
+        <span>ℹ</span>
+        <span>
+          Status penyimpanan offline belum diperiksa.
+        </span>
+      </div>
+
+      <div class="progress">
+        <span id="cacheProgress"></span>
+      </div>
+
+      <button
+        class="button button-primary"
+        id="cacheButton"
+        type="button"
+      >
+        Periksa dan Siapkan Cache
+      </button>
+
+      <p class="microcopy" id="cacheHint">
+        Jangan matikan internet sebelum pemeriksaan cache berhasil.
+      </p>
+    </section>
+
+    <!-- STEP 1: TURN OFF INTERNET -->
+    <section class="panel workflow-step locked-panel" id="step1Panel">
+      <div class="panel-heading">
+        <div>
+          <span class="step">01</span>
+          <h2>Matikan Koneksi Internet</h2>
+        </div>
+        <span class="status status-idle" id="offlineStatus">
+          TERKUNCI
+        </span>
+      </div>
+
+      <p class="muted">
+        Lakukan langkah berikut pada PS4 setelah persiapan online
+        dan verifikasi cache berhasil.
+      </p>
+
+      <div class="recovery-grid">
+        <div class="recovery-item">
+          <span class="recovery-number">1</span>
           <div>
-            <span class="step">LGS</span>
-            <h2>Prosedur Aktivasi</h2>
-          </div>
-          <span class="status status-idle" id="overallStatus">
-            BELUM DIMULAI
-          </span>
-        </div>
-
-        <div class="workflow-track">
-          <div class="workflow-item active" id="stepIndicator1">
-            <span class="workflow-number">01</span>
-            <span>Persiapan</span>
-          </div>
-
-          <div class="workflow-line" id="workflowLine1"></div>
-
-          <div class="workflow-item locked" id="stepIndicator2">
-            <span class="workflow-number">02</span>
-            <span>Aktivasi</span>
-          </div>
-
-          <div class="workflow-line" id="workflowLine2"></div>
-
-          <div class="workflow-item locked" id="stepIndicator3">
-            <span class="workflow-number">03</span>
-            <span>Stabilisasi</span>
+            <strong>Tekan tombol PS</strong>
+            <p>Tekan tombol PS pada controller.</p>
           </div>
         </div>
-      </section>
 
-      <!-- STEP 1 -->
-      <section class="panel workflow-step" id="step1Panel">
-        <div class="panel-heading">
+        <div class="recovery-item">
+          <span class="recovery-number">2</span>
           <div>
-            <span class="step">01</span>
-            <h2>Persiapan Konsol</h2>
+            <strong>Buka Settings</strong>
+            <p>Pilih Settings / Pengaturan.</p>
           </div>
-          <span class="status status-idle" id="prepStatus">
-            BELUM DIMULAI
-          </span>
         </div>
 
+        <div class="recovery-item">
+          <span class="recovery-number">3</span>
+          <div>
+            <strong>Buka Network</strong>
+            <p>Pilih Network / Jaringan.</p>
+          </div>
+        </div>
+
+        <div class="recovery-item">
+          <span class="recovery-number">4</span>
+          <div>
+            <strong>Matikan koneksi</strong>
+            <p>Hilangkan centang Connect to Internet.</p>
+          </div>
+        </div>
+
+        <div class="recovery-item">
+          <span class="recovery-number">5</span>
+          <div>
+            <strong>Kembali ke Browser</strong>
+            <p>Tekan tombol PS untuk kembali ke Browser.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="lock-message" id="offlineLockMessage">
+        <span>🔒</span>
+        <span>
+          Selesaikan persiapan cache terlebih dahulu.
+        </span>
+      </div>
+
+      <button
+        class="button button-primary"
+        id="offlineCheckButton"
+        type="button"
+        disabled
+      >
+        Periksa Status Offline
+      </button>
+
+      <p class="microcopy" id="offlineHint">
+        Tahap berikutnya hanya terbuka setelah kondisi offline
+        dan ketersediaan resource lokal diperiksa.
+      </p>
+    </section>
+
+    <!-- STEP 2: CONSOLE PREPARATION -->
+    <section class="panel workflow-step locked-panel" id="step2Panel">
+      <div class="panel-heading">
+        <div>
+          <span class="step">02</span>
+          <h2>Persiapan Konsol</h2>
+        </div>
+        <span class="status status-idle" id="prepStatus">
+          TERKUNCI
+        </span>
+      </div>
+
+      <p class="muted">
+        Setelah tahap offline berhasil, biarkan PS4 dalam keadaan
+        diam selama proses persiapan.
+      </p>
+
+      <div class="timer" id="prepTimer">03:00</div>
+
+      <div class="progress">
+        <span id="prepProgress"></span>
+      </div>
+
+      <button
+        class="button button-primary"
+        id="prepButton"
+        type="button"
+        disabled
+      >
+        Mulai Persiapan 3 Menit
+      </button>
+
+      <p class="microcopy" id="prepHint">
+        Selesaikan verifikasi offline terlebih dahulu.
+      </p>
+    </section>
+
+    <!-- STEP 3: GOLDHEN -->
+    <section class="panel workflow-step locked-panel activation-panel" id="step3Panel">
+      <div class="panel-heading">
+        <div>
+          <span class="step step-danger">03</span>
+          <h2>Aktivasi GoldHEN</h2>
+        </div>
+        <span class="status status-idle" id="activationStatus">
+          TERKUNCI
+        </span>
+      </div>
+
+      <div class="status-graphic">
+        <div class="core">LGS</div>
+      </div>
+
+      <strong class="activation-title" id="activationTitle">
+        Aktivasi Belum Tersedia
+      </strong>
+
+      <p class="muted" id="activationCopy">
+        Mesin aktivasi belum terpasang pada versi ini.
+        Tombol aktivasi akan tetap terkunci sampai tersedia
+        mesin yang kompatibel dan telah diperiksa.
+      </p>
+
+      <button
+        class="button button-disabled"
+        id="activationButton"
+        type="button"
+        disabled
+      >
+        Mesin Aktivasi Belum Tersedia
+      </button>
+
+      <div class="confirmation-area" id="confirmationArea" hidden>
         <p class="muted">
-          Setelah PS4 menyala, biarkan konsol dalam keadaan diam selama
-          5 menit sebelum melanjutkan ke tahap berikutnya.
-        </p>
-
-        <div class="timer" id="prepTimer">03:00</div>
-
-        <div class="progress">
-          <span id="prepProgress"></span>
-        </div>
-
-        <button class="button button-primary" id="prepButton">
-          Mulai Persiapan 5 Menit
-        </button>
-
-        <p class="microcopy" id="prepHint">
-          Jangan membuka game atau aplikasi selama persiapan.
-        </p>
-      </section>
-
-      <!-- STEP 2 -->
-      <section class="panel workflow-step locked-panel" id="step2Panel">
-        <div class="panel-heading">
-          <div>
-            <span class="step">02</span>
-            <h2>Aktivasi GoldHEN</h2>
-          </div>
-          <span class="status status-idle" id="activationStatus">
-            TERKUNCI
-          </span>
-        </div>
-
-        <div class="status-graphic">
-          <div class="core">LGS</div>
-        </div>
-
-        <strong class="activation-title" id="activationTitle">
-          Tahap aktivasi belum tersedia
-        </strong>
-
-        <p class="muted" id="activationCopy">
-          Selesaikan persiapan konsol terlebih dahulu.
-          Mesin aktivasi GoldHEN belum terpasang pada versi ini.
+          Jika aktivasi dilakukan menggunakan metode kompatibel
+          di luar halaman ini, periksa langsung kondisi GoldHEN
+          pada PS4 sebelum memberikan konfirmasi.
         </p>
 
         <button
-          class="button button-disabled"
-          id="activationButton"
+          class="button button-secondary"
+          id="confirmActivationButton"
+          type="button"
           disabled
         >
-          Mesin Aktivasi Belum Tersedia
+          Saya Sudah Memastikan GoldHEN Aktif
         </button>
+      </div>
 
-        <div class="confirmation-area" id="confirmationArea" hidden>
-          <p class="microcopy">
-            Setelah aktivasi dilakukan melalui mesin yang kompatibel,
-            periksa langsung di PS4 apakah GoldHEN benar-benar aktif.
-          </p>
+      <div class="lock-message" id="activationLockMessage">
+        <span>🔒</span>
+        <span>
+          Selesaikan persiapan konsol terlebih dahulu.
+        </span>
+      </div>
+    </section>
 
-          <button
-            class="button button-primary"
-            id="confirmActivationButton"
-            disabled
-          >
-            Saya Sudah Memastikan GoldHEN Aktif
-          </button>
-
-          <p class="microcopy">
-            Konfirmasi ini dilakukan secara manual dan bukan hasil
-            pemeriksaan otomatis oleh halaman host.
-          </p>
-        </div>
-
-        <div class="lock-message" id="activationLockMessage">
-          <span>🔒</span>
-          Selesaikan Step 1 untuk membuka tahap ini.
-        </div>
-      </section>
-
-      <!-- STEP 3 -->
-      <section class="panel workflow-step locked-panel" id="step3Panel">
-        <div class="panel-heading">
-          <div>
-            <span class="step">03</span>
-            <h2>Stabilisasi Sistem</h2>
-          </div>
-          <span class="status status-idle" id="cooldownStatus">
-            TERKUNCI
-          </span>
-        </div>
-
-        <p class="muted">
-          Setelah GoldHEN berhasil dikonfirmasi, tunggu beberapa menit
-          sebelum menggunakan game atau aplikasi.
-        </p>
-
-        <div class="cooldown-row">
-          <div>
-            <span class="cooldown-time" id="cooldownTimer">03:00</span>
-            <small>WAKTU TUNGGU</small>
-          </div>
-
-          <button
-            class="button button-secondary"
-            id="cooldownButton"
-            disabled
-          >
-            Mulai Jeda 3 Menit
-          </button>
-        </div>
-
-        <p class="microcopy" id="cooldownHint">
-          Tahap ini terbuka setelah GoldHEN dikonfirmasi aktif.
-        </p>
-          <div class="completion-message" id="completionMessage" hidden>
-            <strong>PROSEDUR SELESAI!</strong>
-            <p>
-              Sekarang tutup Browser PS4 dengan langkah berikut:
-            </p>
-            <ol>
-              <li>Tekan tombol PS pada stick.</li>
-              <li>Sorot aplikasi Browser, jangan tekan X.</li>
-              <li>Tekan tombol OPTIONS pada stick.</li>
-              <li>Pilih Tutup Aplikasi.</li>
-            </ol>
-          </div>
-        <div class="lock-message" id="cooldownLockMessage">
-          <span>🔒</span>
-          Selesaikan Step 2 untuk membuka tahap ini.
-        </div>
-      </section>
-
-      <!-- PEMULIHAN -->
-      <section class="panel recovery-panel">
-        <div class="panel-heading">
-          <div>
-            <span class="step step-danger">!</span>
-            <h2>Aktivasi Gagal / PS4 Hang</h2>
-          </div>
-          <span class="status status-error">
-            PANDUAN PEMULIHAN
-          </span>
-        </div>
-
-        <div class="recovery-grid">
-
-          <div class="recovery-item">
-            <span class="recovery-number">A</span>
-            <div>
-              <strong>PS4 masih merespons</strong>
-              <p>
-                Gunakan menu Power pada PS4 untuk melakukan Restart
-                atau Turn Off secara normal.
-              </p>
-            </div>
-          </div>
-
-          <div class="recovery-item">
-            <span class="recovery-number">B</span>
-            <div>
-              <strong>PS4 hang, lampu putih terus berkedip</strong>
-              <p>
-                Jika konsol benar-benar tidak merespons, tekan dan tahan
-                tombol Power fisik sampai lampu indikator mati sepenuhnya.
-                Setelah itu lepaskan tombol.
-              </p>
-            </div>
-          </div>
-
-          <div class="recovery-item">
-            <span class="recovery-number">C</span>
-            <div>
-              <strong>Sebelum menyalakan kembali</strong>
-              <p>
-                Tunggu 5 detik setelah lampu mati, lalu nyalakan PS4
-                kembali. Jangan mencabut kabel daya saat indikator
-                masih menyala atau berkedip.
-              </p>
-            </div>
-          </div>
-
-        </div>
-
-        <div class="recovery-warning">
-          <strong>Catatan:</strong>
-          Mematikan konsol secara paksa dapat berisiko menyebabkan
-          pemeriksaan atau pemulihan penyimpanan saat dinyalakan kembali.
-          Gunakan hanya jika PS4 benar-benar tidak merespons.
-        </div>
-      </section>
-
-      <!-- FOOTER -->
-      <section class="footer-note">
-        <span class="footer-mark">LGS</span>
-
+    <!-- STEP 4: COOLDOWN -->
+    <section class="panel workflow-step locked-panel" id="step4Panel">
+      <div class="panel-heading">
         <div>
-          <strong>LE GAME SHOP</strong>
-          <p>PS4 Firmware 13.52 · Development build 0.2</p>
+          <span class="step">04</span>
+          <h2>Stabilisasi Konsol</h2>
+        </div>
+        <span class="status status-idle" id="cooldownStatus">
+          TERKUNCI
+        </span>
+      </div>
+
+      <p class="muted">
+        Setelah GoldHEN dikonfirmasi secara langsung,
+        tunggu hingga proses stabilisasi selesai.
+      </p>
+
+      <div class="cooldown-row">
+        <div>
+          <strong>WAKTU STABILISASI</strong>
+          <small>JANGAN GUNAKAN KONSOL SELAMA TIMER</small>
+        </div>
+        <span class="cooldown-time" id="cooldownTimer">03:00</span>
+      </div>
+
+      <button
+        class="button button-primary"
+        id="cooldownButton"
+        type="button"
+        disabled
+      >
+        Mulai Stabilisasi 3 Menit
+      </button>
+
+      <p class="microcopy" id="cooldownHint">
+        Tahap ini akan terbuka setelah konfirmasi aktivasi.
+      </p>
+
+      <div class="lock-message" id="cooldownLockMessage">
+        <span>🔒</span>
+        <span>
+          Selesaikan tahap aktivasi terlebih dahulu.
+        </span>
+      </div>
+
+      <div class="completion-message" id="completionMessage" hidden>
+        <strong>PROSEDUR SELESAI!</strong>
+        <p>
+          Sekarang tutup Browser PS4 dengan langkah berikut:
+        </p>
+        <ol>
+          <li>Tekan tombol PS pada stick.</li>
+          <li>Sorot aplikasi Browser / WWW, jangan masuk ke Browser.</li>
+          <li>Tekan tombol OPTIONS pada stick.</li>
+          <li>Pilih Tutup Aplikasi.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- RECOVERY -->
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <span class="step">!</span>
+          <h2>Informasi Pemulihan</h2>
+        </div>
+      </div>
+
+      <p class="muted">
+        Jika PS4 mengalami masalah saat proses berlangsung,
+        gunakan langkah pemulihan berikut.
+      </p>
+
+      <div class="recovery-grid">
+        <div class="recovery-item">
+          <span class="recovery-number">1</span>
+          <div>
+            <strong>PS4 masih merespons</strong>
+            <p>
+              Gunakan menu Power untuk melakukan Restart
+              atau Turn Off secara normal.
+            </p>
+          </div>
         </div>
 
-        <span class="build-label">STEP-BY-STEP UI</span>
-      </section>
+        <div class="recovery-item">
+          <span class="recovery-number">2</span>
+          <div>
+            <strong>PS4 benar-benar tidak merespons</strong>
+            <p>
+              Jika lampu putih terus berkedip dan konsol
+              tidak merespons, tahan tombol Power fisik
+              sampai indikator benar-benar mati.
+            </p>
+          </div>
+        </div>
 
-    </main>
-  </div>
+        <div class="recovery-item">
+          <span class="recovery-number">3</span>
+          <div>
+            <strong>Menyalakan kembali</strong>
+            <p>
+              Setelah indikator mati, tunggu sekitar
+              5 detik sebelum menyalakan PS4 kembali.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="recovery-warning">
+        <strong>Perhatian:</strong>
+        Jangan langsung mencabut kabel listrik.
+        Pemadaman paksa dapat berisiko terhadap data
+        dan penyimpanan konsol. Lakukan hanya jika
+        PS4 benar-benar tidak merespons.
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer-note">
+      <span class="footer-mark">LGS</span>
+
+      <div>
+        <strong>LGS HOST PROJECT</strong>
+        <p>PS4 Firmware 13.52 · Development build 0.3</p>
+      </div>
+
+      <span class="build-label">DEVELOPMENT</span>
+    </footer>
+
+  </main>
 
   <script src="app.js"></script>
 </body>
