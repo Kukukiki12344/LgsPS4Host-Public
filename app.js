@@ -4,41 +4,42 @@
 
   const $ = (id) => document.getElementById(id);
 
-  const elements = {
-    overallStatus: $("overallStatus"),
+  // Harus sama dengan CACHE_NAME di sw.js
+  const CACHE_NAME = "lgs-host-static-v5";
+  const PROGRESS_KEY = "lgs-host-progress-v2";
+  const TIMER_DURATION = 180;
 
-    indicators: [
-      $("stepIndicator0"),
-      $("stepIndicator1"),
-      $("stepIndicator2"),
-      $("stepIndicator3"),
-      $("stepIndicator4")
-    ],
+  const REQUIRED_FILES = [
+    "./",
+    "./index.html",
+    "./styles.css",
+    "./app.js"
+  ];
 
-    lines: [
-      $("workflowLine0"),
-      $("workflowLine1"),
-      $("workflowLine2"),
-      $("workflowLine3")
-    ],
+  const el = {
+    overall: $("overallStatus"),
 
-    panels: [
-      $("step0Panel"),
-      $("step1Panel"),
-      $("step2Panel"),
-      $("step3Panel"),
-      $("step4Panel")
-    ],
+    indicators: [0, 1, 2, 3, 4].map(
+      (i) => $("stepIndicator" + i)
+    ),
+
+    lines: [0, 1, 2, 3].map(
+      (i) => $("workflowLine" + i)
+    ),
+
+    panels: [0, 1, 2, 3, 4].map(
+      (i) => $("step" + i + "Panel")
+    ),
 
     cacheStatus: $("cacheStatus"),
-    cacheSupportMessage: $("cacheSupportMessage"),
+    cacheMessage: $("cacheSupportMessage"),
     cacheProgress: $("cacheProgress"),
     cacheButton: $("cacheButton"),
     cacheHint: $("cacheHint"),
 
     offlineStatus: $("offlineStatus"),
-    offlineLockMessage: $("offlineLockMessage"),
-    offlineCheckButton: $("offlineCheckButton"),
+    offlineMessage: $("offlineLockMessage"),
+    offlineButton: $("offlineCheckButton"),
     offlineHint: $("offlineHint"),
 
     prepStatus: $("prepStatus"),
@@ -52,396 +53,980 @@
     activationCopy: $("activationCopy"),
     activationButton: $("activationButton"),
     confirmationArea: $("confirmationArea"),
-    confirmActivationButton: $("confirmActivationButton"),
-    activationLockMessage: $("activationLockMessage"),
+    confirmButton: $("confirmActivationButton"),
+    activationMessage: $("activationLockMessage"),
 
     cooldownStatus: $("cooldownStatus"),
     cooldownTimer: $("cooldownTimer"),
     cooldownButton: $("cooldownButton"),
     cooldownHint: $("cooldownHint"),
-    completionMessage: $("completionMessage"),
-    cooldownLockMessage: $("cooldownLockMessage")
+    cooldownMessage: $("cooldownLockMessage")
   };
 
   const state = {
     currentStep: 0,
     cacheReady: false,
     offlineVerified: false,
-    prepStarted: false,
+    prepStartedAt: null,
     prepCompleted: false,
-    activationConfirmed: false,
-    cooldownStarted: false,
-    cooldownCompleted: false,
-    prepInterval: null,
-    cooldownInterval: null
+    timerInterval: null,
+    busy: false
   };
 
-  const TIMER_DURATION = 180;
+  function setStatus(node, text, type) {
+    if (!node) return;
+
+    node.textContent = text;
+    node.className = "status " + type;
+  }
+
+  function setProgress(node, value) {
+    if (!node) return;
+
+    node.style.width =
+      Math.max(0, Math.min(100, value)) + "%";
+  }
+
+  function updateOverall(text, type) {
+    setStatus(el.overall, text, type);
+  }
 
   function formatTime(seconds) {
     const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
+    const remainder = seconds % 60;
 
     return (
       String(minutes).padStart(2, "0") +
       ":" +
-      String(remainingSeconds).padStart(2, "0")
+      String(remainder).padStart(2, "0")
     );
   }
 
-  function setStatus(element, text, className) {
-    if (!element) return;
+  function saveProgress() {
+    try {
+      localStorage.setItem(
+        PROGRESS_KEY,
+        JSON.stringify({
+          prepStartedAt: state.prepStartedAt,
+          prepCompleted: state.prepCompleted
+        })
+      );
 
-    element.textContent = text;
-    element.className = "status " + className;
+      return true;
+    } catch (error) {
+      console.error("LGS Save Error:", error);
+      return false;
+    }
   }
 
-  function setProgress(element, percentage) {
-    if (!element) return;
+  function loadProgress() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(PROGRESS_KEY) || "null"
+      );
 
-    element.style.width =
-      Math.max(0, Math.min(100, percentage)) + "%";
+      if (!saved || typeof saved !== "object") return;
+
+      state.prepCompleted =
+        saved.prepCompleted === true;
+
+      state.prepStartedAt =
+        Number.isFinite(saved.prepStartedAt) &&
+        saved.prepStartedAt > 0
+          ? saved.prepStartedAt
+          : null;
+
+    } catch (error) {
+      console.error("LGS Restore Error:", error);
+    }
   }
 
   function renderWorkflow() {
-    elements.indicators.forEach((indicator, index) => {
-      if (!indicator) return;
+    el.indicators.forEach((node, index) => {
+      if (!node) return;
 
-      indicator.classList.remove("active", "complete", "locked");
+      node.classList.remove(
+        "active",
+        "complete",
+        "locked"
+      );
 
       if (index < state.currentStep) {
-        indicator.classList.add("complete");
+        node.classList.add("complete");
       } else if (index === state.currentStep) {
-        indicator.classList.add("active");
+        node.classList.add("active");
       } else {
-        indicator.classList.add("locked");
+        node.classList.add("locked");
       }
     });
 
-    elements.lines.forEach((line, index) => {
-      if (!line) return;
+    el.lines.forEach((node, index) => {
+      if (!node) return;
 
-      line.classList.toggle("complete", index < state.currentStep);
+      node.classList.toggle(
+        "complete",
+        index < state.currentStep
+      );
     });
 
-    elements.panels.forEach((panel, index) => {
-      if (!panel) return;
+    el.panels.forEach((node, index) => {
+      if (!node) return;
 
-      panel.classList.remove(
+      node.classList.remove(
         "current-step",
         "completed-step",
         "locked-panel"
       );
 
-      if (index < state.currentStep) {
-        panel.classList.add("completed-step");
-      } else if (index === state.currentStep) {
-        panel.classList.add("current-step");
+      if (index === state.currentStep) {
+        node.classList.add("current-step");
+      } else if (index < state.currentStep) {
+        node.classList.add("completed-step");
       } else {
-        panel.classList.add("locked-panel");
+        node.classList.add("locked-panel");
       }
     });
   }
 
-  function updateOverallStatus(text, className) {
-    setStatus(elements.overallStatus, text, className);
+  function setStep(step) {
+    state.currentStep = Math.max(
+      0,
+      Math.min(4, step)
+    );
+
+    renderWorkflow();
   }
 
-  function updateCacheStatus() {
-    const supported =
+  function isSupported() {
+    return (
+      "serviceWorker" in navigator &&
       "caches" in window &&
-      window.isSecureContext;
+      window.isSecureContext
+    );
+  }
 
-    if (!supported) {
+  function updateInitialStatus() {
+    if (!isSupported()) {
       setStatus(
-        elements.cacheStatus,
+        el.cacheStatus,
         "TIDAK DIDUKUNG",
         "status-error"
       );
 
-      elements.cacheSupportMessage.textContent =
-        "Browser ini belum memenuhi persyaratan dasar untuk pengujian penyimpanan offline.";
+      el.cacheMessage.textContent =
+        "Browser tidak mendukung persyaratan dasar penyimpanan offline.";
 
-      elements.cacheButton.disabled = true;
+      el.cacheButton.disabled = true;
 
-      elements.cacheHint.textContent =
-        "Belum ada resource host yang dapat disimpan atau diverifikasi.";
+      el.cacheHint.textContent =
+        "Persiapan cache tidak dapat dijalankan.";
 
       return;
     }
 
     setStatus(
-      elements.cacheStatus,
-      "RESOURCE BELUM TERSEDIA",
+      el.cacheStatus,
+      "BELUM DIPERIKSA",
       "status-warning"
     );
 
-    elements.cacheSupportMessage.textContent =
-      "Browser mendukung Cache API, tetapi LGS belum memiliki daftar resource host yang diperlukan.";
+    el.cacheMessage.textContent =
+      "Resource website harus disimpan dan diverifikasi sebelum melanjutkan.";
 
-    elements.cacheButton.disabled = true;
-
-    elements.cacheHint.textContent =
-      "Penyimpanan offline belum dapat dimulai karena file resource host belum tersedia.";
+    el.cacheButton.disabled = false;
   }
 
-  function checkOffline() {
-    if (!state.cacheReady) {
-      setStatus(
-        elements.offlineStatus,
-        "TERKUNCI",
-        "status-warning"
+  async function waitForController(worker) {
+    if (navigator.serviceWorker.controller === worker) {
+      return;
+    }
+
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        navigator.serviceWorker.removeEventListener(
+          "controllerchange",
+          onChange
+        );
+
+        reject(
+          new Error(
+            "Service Worker belum mengendalikan halaman."
+          )
+        );
+      }, 20000);
+
+      function onChange() {
+        if (navigator.serviceWorker.controller === worker) {
+          clearTimeout(timeout);
+
+          navigator.serviceWorker.removeEventListener(
+            "controllerchange",
+            onChange
+          );
+
+          resolve();
+        }
+      }
+
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        onChange
       );
 
-      elements.offlineHint.textContent =
-        "Pemeriksaan offline belum dapat diselesaikan karena resource host belum tersedia.";
+      onChange();
+    });
+  }
+
+  
+async function verifyCachedFiles() {
+  const worker = navigator.serviceWorker.controller;
+
+  if (!worker) {
+    throw new Error(
+      "Service Worker belum aktif pada halaman ini."
+    );
+  }
+
+  // Memastikan identitas worker yang mengendalikan halaman.
+  const versionInfo = await new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+
+    const timeout = setTimeout(() => {
+      channel.port1.close();
+
+      reject(
+        new Error("Tidak ada jawaban versi dari Service Worker.")
+      );
+    }, 10000);
+
+    channel.port1.onmessage = (event) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      resolve(event.data);
+    };
+
+    worker.postMessage(
+      { type: "LGS_GET_VERSION" },
+      [channel.port2]
+    );
+  });
+
+  if (
+    !versionInfo ||
+    versionInfo.type !== "LGS_VERSION" ||
+    versionInfo.buildVersion !== "v5" ||
+    versionInfo.cacheName !== CACHE_NAME
+  ) {
+    throw new Error(
+      "Versi Service Worker tidak cocok. Muat ulang halaman dan periksa pembaruan."
+    );
+  }
+
+  const cache = await caches.open(CACHE_NAME);
+
+  for (const file of REQUIRED_FILES) {
+    const url = new URL(
+      file,
+      window.location.href
+    ).href;
+
+    const stored = await cache.match(url);
+
+    if (!stored || !stored.ok) {
+      throw new Error(
+        "Resource tidak ditemukan di cache v5: " + file
+      );
+    }
+
+    const response = await fetch(url, {
+      method: "GET",
+      cache: "no-store"
+    });
+
+    if (
+      !response.ok ||
+      response.headers.get("X-LGS-Source") !== "cache" ||
+      response.headers.get("X-LGS-Cache-Version") !== CACHE_NAME ||
+      response.headers.get("X-LGS-Worker-Version") !== "v5"
+    ) {
+      throw new Error(
+        "Resource belum terverifikasi menggunakan worker dan cache v5: " + file
+      );
+    }
+  }
+
+  return true;
+}
+
+  async function prepareCache() {
+    if (state.busy || state.cacheReady) return;
+
+    if (!isSupported()) return;
+
+    if (navigator.onLine === false) {
+      el.cacheHint.textContent =
+        "Hubungkan PS4 ke internet sebelum menyiapkan cache.";
 
       return;
     }
 
-    if (navigator.onLine) {
-      setStatus(
-        elements.offlineStatus,
-        "MASIH ONLINE",
-        "status-warning"
-      );
-
-      elements.offlineHint.textContent =
-        "Matikan koneksi internet PS4 terlebih dahulu, lalu periksa kembali.";
-
-      return;
-    }
+    state.busy = true;
+    el.cacheButton.disabled = true;
 
     setStatus(
-      elements.offlineStatus,
-      "OFFLINE TERDETEKSI",
+      el.cacheStatus,
+      "MENYIAPKAN",
       "status-checking"
     );
 
-    elements.offlineHint.textContent =
-      "Status jaringan terdeteksi offline, tetapi ketersediaan seluruh resource belum dapat dipastikan.";
+    setProgress(el.cacheProgress, 10);
 
-    state.offlineVerified = false;
+    el.cacheHint.textContent =
+      "Mendaftarkan Service Worker dan menyimpan resource...";
+
+    try {
+      const registration =
+        await navigator.serviceWorker.register("./sw.js", {
+          updateViaCache: "none"
+        });
+
+      await registration.update();
+      await navigator.serviceWorker.ready;
+
+      const worker = registration.active;
+
+      if (!worker || worker.state !== "activated") {
+        throw new Error(
+          "Service Worker belum berhasil diaktifkan."
+        );
+      }
+
+      await waitForController(worker);
+
+      setProgress(el.cacheProgress, 50);
+
+      const cache = await caches.open(CACHE_NAME);
+
+      for (const file of REQUIRED_FILES) {
+        const url = new URL(
+          file,
+          window.location.href
+        ).href;
+
+        const response = await fetch(url, {
+          method: "GET",
+          cache: "no-store"
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            "Gagal mengambil resource: " + file
+          );
+        }
+
+        await cache.put(url, response.clone());
+      }
+
+      await verifyCachedFiles();
+
+      state.cacheReady = true;
+
+      setProgress(el.cacheProgress, 100);
+
+      setStatus(
+        el.cacheStatus,
+        "RESOURCE TERVERIFIKASI",
+        "status-success"
+      );
+
+      el.cacheMessage.textContent =
+        "Seluruh resource website ditemukan dan berhasil diperiksa.";
+
+      el.cacheButton.disabled = true;
+
+      el.cacheHint.textContent =
+        "Persiapan cache berhasil. Tombol persiapan telah dikunci.";
+
+      if (state.prepCompleted) {
+        updateOverall(
+          "PERSIAPAN SEBELUMNYA SELESAI",
+          "status-success"
+        );
+
+        setStep(3);
+      } else {
+        el.offlineButton.disabled = false;
+
+        el.offlineMessage.textContent =
+          "Matikan koneksi internet PS4, lalu lakukan pemeriksaan offline.";
+
+        updateOverall(
+          "CACHE BERHASIL DISIAPKAN",
+          "status-success"
+        );
+
+        setStep(1);
+      }
+
+    } catch (error) {
+      state.cacheReady = false;
+
+      setProgress(el.cacheProgress, 0);
+
+      setStatus(
+        el.cacheStatus,
+        "PERSIAPAN GAGAL",
+        "status-error"
+      );
+
+      el.cacheMessage.textContent =
+        "Resource belum berhasil diverifikasi.";
+
+      el.cacheButton.disabled = false;
+
+      el.cacheHint.textContent =
+        error.message;
+
+      updateOverall(
+        "PERSIAPAN CACHE GAGAL",
+        "status-error"
+      );
+
+      console.error("LGS Cache Error:", error);
+
+    } finally {
+      state.busy = false;
+    }
   }
 
-  function startTimer(type) {
-    const isPrep = type === "prep";
-    const timerElement = isPrep
-      ? elements.prepTimer
-      : elements.cooldownTimer;
+  async function restoreCacheState() {
+    if (!isSupported()) return false;
 
-    const progressElement = isPrep
-      ? elements.prepProgress
-      : null;
+    try {
+      const registration =
+        await navigator.serviceWorker.getRegistration();
 
-    const button = isPrep
-      ? elements.prepButton
-      : elements.cooldownButton;
+      if (!registration || !registration.active) {
+        return false;
+      }
 
-    const status = isPrep
-      ? elements.prepStatus
-      : elements.cooldownStatus;
+      if (
+        registration.active.state !== "activated" ||
+        navigator.serviceWorker.controller !== registration.active
+      ) {
+        return false;
+      }
 
-    let remaining = TIMER_DURATION;
+      await verifyCachedFiles();
 
-    button.disabled = true;
-    timerElement.textContent = formatTime(remaining);
+      state.cacheReady = true;
+
+      setStatus(
+        el.cacheStatus,
+        "RESOURCE TERVERIFIKASI",
+        "status-success"
+      );
+
+      setProgress(el.cacheProgress, 100);
+
+      el.cacheButton.disabled = true;
+
+      el.cacheMessage.textContent =
+        "Cache sebelumnya ditemukan dan seluruh resource berhasil diverifikasi.";
+
+      el.cacheHint.textContent =
+        "Resource website tersedia dari cache lokal.";
+
+      return true;
+
+    } catch (error) {
+      state.cacheReady = false;
+
+      console.warn(
+        "LGS Cache Restore:",
+        error.message
+      );
+
+      setStatus(
+        el.cacheStatus,
+        "CACHE PERLU DISIAPKAN",
+        "status-warning"
+      );
+
+      el.cacheMessage.textContent =
+        "Cache tidak lengkap atau belum dapat diverifikasi.";
+
+      el.cacheHint.textContent =
+        "Jalankan kembali persiapan cache saat internet tersedia.";
+
+      el.cacheButton.disabled = false;
+
+      return false;
+    }
+  }
+
+  function stopTimer() {
+    if (state.timerInterval) {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+    }
+  }
+
+  function elementsPreparationComplete() {
+    el.prepTimer.textContent = "00:00";
+
+    setProgress(el.prepProgress, 100);
 
     setStatus(
-      status,
+      el.prepStatus,
+      "SELESAI",
+      "status-success"
+    );
+
+    el.prepButton.disabled = true;
+
+    el.prepHint.textContent =
+      "Persiapan konsol selesai.";
+  }
+
+  function completePreparation() {
+    stopTimer();
+
+    const previousStartedAt = state.prepStartedAt;
+
+    state.prepCompleted = true;
+    state.prepStartedAt = null;
+
+    if (!saveProgress()) {
+      state.prepCompleted = false;
+      state.prepStartedAt = previousStartedAt;
+
+      el.prepHint.textContent =
+        "Progress gagal disimpan. Periksa penyimpanan browser sebelum melanjutkan.";
+
+      updateOverall(
+        "PROGRESS GAGAL DISIMPAN",
+        "status-error"
+      );
+
+      return;
+    }
+
+    elementsPreparationComplete();
+
+    updateOverall(
+      "PERSIAPAN SELESAI - AKTIVASI BELUM TERSEDIA",
+      "status-warning"
+    );
+
+    setStep(3);
+  }
+
+  function updatePreparationTimer() {
+    if (!state.prepStartedAt) return;
+
+    const elapsed = Math.floor(
+      (Date.now() - state.prepStartedAt) / 1000
+    );
+
+    const remaining = Math.max(
+      0,
+      TIMER_DURATION - elapsed
+    );
+
+    el.prepTimer.textContent =
+      formatTime(remaining);
+
+    setProgress(
+      el.prepProgress,
+      (elapsed / TIMER_DURATION) * 100
+    );
+
+    if (remaining <= 0) {
+      completePreparation();
+    }
+  }
+
+  function startPreparationTimer() {
+    if (
+      !state.offlineVerified ||
+      state.prepStartedAt ||
+      state.prepCompleted
+    ) {
+      return;
+    }
+
+    stopTimer();
+
+    state.prepStartedAt = Date.now();
+
+    if (!saveProgress()) {
+      state.prepStartedAt = null;
+
+      el.prepButton.disabled = false;
+
+      el.prepHint.textContent =
+        "Progress tidak dapat disimpan. Persiapan belum dimulai.";
+
+      updateOverall(
+        "GAGAL MENYIMPAN PROGRESS",
+        "status-error"
+      );
+
+      return;
+    }
+
+    el.prepButton.disabled = true;
+
+    setStatus(
+      el.prepStatus,
       "SEDANG BERJALAN",
       "status-checking"
     );
 
-    const interval = window.setInterval(() => {
-      remaining -= 1;
+    el.prepHint.textContent =
+      "Persiapan konsol sedang berlangsung.";
 
-      timerElement.textContent = formatTime(remaining);
+    updatePreparationTimer();
 
-      if (progressElement) {
-        setProgress(
-          progressElement,
-          ((TIMER_DURATION - remaining) / TIMER_DURATION) * 100
+    if (!state.prepCompleted) {
+      state.timerInterval = setInterval(
+        updatePreparationTimer,
+        1000
+      );
+    }
+  }
+
+  function restorePreparation() {
+    stopTimer();
+
+    if (state.prepCompleted) {
+      elementsPreparationComplete();
+      return;
+    }
+
+    if (!state.prepStartedAt) return;
+
+    if (navigator.onLine !== false) {
+      state.prepStartedAt = null;
+      saveProgress();
+
+      return;
+    }
+
+    state.offlineVerified = true;
+
+    setStatus(
+      el.prepStatus,
+      "MELANJUTKAN TIMER",
+      "status-checking"
+    );
+
+    el.prepHint.textContent =
+      "Timer dilanjutkan berdasarkan waktu mulai sebelumnya.";
+
+    el.prepButton.disabled = true;
+
+    updatePreparationTimer();
+
+    if (!state.prepCompleted) {
+      state.timerInterval = setInterval(
+        updatePreparationTimer,
+        1000
+      );
+    }
+  }
+
+  async function checkOffline() {
+    if (
+      state.busy ||
+      !state.cacheReady ||
+      state.prepCompleted ||
+      state.prepStartedAt
+    ) {
+      return;
+    }
+
+    if (navigator.onLine !== false) {
+      state.offlineVerified = false;
+
+      setStatus(
+        el.offlineStatus,
+        "MASIH ONLINE",
+        "status-warning"
+      );
+
+      el.offlineHint.textContent =
+        "Matikan koneksi internet PS4 terlebih dahulu.";
+
+      return;
+    }
+
+    state.busy = true;
+    el.offlineButton.disabled = true;
+
+    setStatus(
+      el.offlineStatus,
+      "MEMERIKSA",
+      "status-checking"
+    );
+
+    el.offlineHint.textContent =
+      "Memeriksa ketersediaan seluruh resource lokal...";
+
+    try {
+      await verifyCachedFiles();
+
+      if (navigator.onLine !== false) {
+        throw new Error(
+          "Koneksi internet kembali terdeteksi."
         );
       }
 
-      if (remaining <= 0) {
-        window.clearInterval(interval);
+      state.offlineVerified = true;
 
-        timerElement.textContent = "00:00";
+      setStatus(
+        el.offlineStatus,
+        "TERSEDIA OFFLINE",
+        "status-success"
+      );
 
-        setStatus(
-          status,
-          "SELESAI",
-          "status-success"
-        );
+      el.offlineHint.textContent =
+        "Resource berhasil dilayani dari cache lokal.";
 
-        if (isPrep) {
-          state.prepCompleted = true;
+      updateOverall(
+        "PEMERIKSAAN OFFLINE BERHASIL",
+        "status-success"
+      );
 
-          elements.prepHint.textContent =
-            "Waktu persiapan selesai. Tahap berikutnya tetap memerlukan pemeriksaan resource yang valid.";
+      setStep(2);
 
-          state.currentStep = 3;
-          updateOverallStatus(
-            "AKTIVASI BELUM TERSEDIA",
-            "status-warning"
-          );
-        } else {
-          state.cooldownCompleted = true;
+      // Timer otomatis dimulai setelah verifikasi berhasil.
+      startPreparationTimer();
 
-          elements.cooldownHint.textContent =
-            "Waktu cooldown selesai.";
+    } catch (error) {
+      state.offlineVerified = false;
 
-          elements.completionMessage.hidden = false;
+      setStatus(
+        el.offlineStatus,
+        "PEMERIKSAAN GAGAL",
+        "status-error"
+      );
 
-          state.currentStep = 4;
-          updateOverallStatus(
-            "PROSEDUR UI SELESAI",
-            "status-success"
-          );
-        }
+      el.offlineHint.textContent =
+        error.message;
 
-        renderWorkflow();
-      }
-    }, 1000);
+      el.offlineButton.disabled = false;
 
-    if (isPrep) {
-      state.prepInterval = interval;
-    } else {
-      state.cooldownInterval = interval;
+      updateOverall(
+        "PEMERIKSAAN OFFLINE GAGAL",
+        "status-error"
+      );
+
+      console.error("LGS Offline Error:", error);
+
+    } finally {
+      state.busy = false;
     }
   }
 
   function initializeActivation() {
     setStatus(
-      elements.activationStatus,
+      el.activationStatus,
       "BELUM TERSEDIA",
       "status-warning"
     );
 
-    elements.activationTitle.textContent =
+    el.activationTitle.textContent =
       "Mesin Aktivasi Belum Tersedia";
 
-    elements.activationCopy.textContent =
+    el.activationCopy.textContent =
       "LGS belum memiliki mesin aktivasi GoldHEN yang telah diuji dan diverifikasi untuk firmware 13.52.";
 
-    elements.activationButton.disabled = true;
-    elements.confirmationArea.hidden = true;
-    elements.confirmActivationButton.disabled = true;
+    el.activationButton.disabled = true;
+    el.confirmationArea.hidden = true;
+    el.confirmButton.disabled = true;
 
-    elements.activationLockMessage.textContent =
-      "Aktivasi tidak dapat dilanjutkan sampai mesin aktivasi yang kompatibel tersedia dan telah diuji.";
-  }
-
-  function initializeCooldown() {
-    elements.cooldownButton.disabled = true;
-    elements.cooldownTimer.textContent = "03:00";
-
-    setStatus(
-      elements.cooldownStatus,
-      "TERKUNCI",
-      "status-idle"
-    );
-
-    elements.cooldownLockMessage.textContent =
-      "Tahap cooldown belum dapat dimulai karena aktivasi GoldHEN belum tersedia.";
+    el.activationMessage.textContent =
+      "Aktivasi GoldHEN belum tersedia pada versi ini.";
   }
 
   function initialize() {
-    updateOverallStatus(
-      "RESOURCE HOST BELUM TERSEDIA",
+    updateInitialStatus();
+
+    loadProgress();
+
+    setStatus(
+      el.offlineStatus,
+      "TERKUNCI",
+      "status-idle"
+    );
+
+    el.offlineButton.disabled = true;
+    el.prepButton.disabled = true;
+
+    el.prepTimer.textContent = "03:00";
+    el.cooldownTimer.textContent = "03:00";
+
+    el.cooldownButton.disabled = true;
+
+    setStatus(
+      el.prepStatus,
+      "TERKUNCI",
+      "status-idle"
+    );
+
+    setStatus(
+      el.cooldownStatus,
+      "TERKUNCI",
+      "status-idle"
+    );
+
+    initializeActivation();
+
+    if (state.prepCompleted) {
+      elementsPreparationComplete();
+    }
+
+    updateOverall(
+      "MEMERIKSA KESIAPAN WEBSITE",
       "status-warning"
     );
 
-    updateCacheStatus();
-
-    setStatus(
-      elements.offlineStatus,
-      "TERKUNCI",
-      "status-idle"
-    );
-
-    elements.offlineCheckButton.disabled = true;
-
-    elements.offlineLockMessage.textContent =
-      "Tahap ini terkunci sampai resource offline tersedia dan berhasil diverifikasi.";
-
-    elements.prepTimer.textContent = "03:00";
-    elements.prepButton.disabled = true;
-
-    setStatus(
-      elements.prepStatus,
-      "TERKUNCI",
-      "status-idle"
-    );
-
-    elements.prepHint.textContent =
-      "Persiapan belum dapat dimulai karena resource host belum tersedia.";
-
-    initializeActivation();
-    initializeCooldown();
-
-    renderWorkflow();
+    setStep(0);
   }
 
-  if (elements.cacheButton) {
-    elements.cacheButton.addEventListener("click", () => {
-      updateCacheStatus();
-    });
-  }
+  async function start() {
+    initialize();
 
-  if (elements.offlineCheckButton) {
-    elements.offlineCheckButton.addEventListener("click", () => {
-      checkOffline();
-    });
-  }
+    const cacheValid = await restoreCacheState();
 
-  if (elements.prepButton) {
-    elements.prepButton.addEventListener("click", () => {
-      if (
-        !state.cacheReady ||
-        !state.offlineVerified ||
-        state.prepStarted
-      ) {
+    if (!cacheValid) {
+      updateOverall(
+        "CACHE PERLU DIPERIKSA",
+        "status-warning"
+      );
+
+      setStep(0);
+      return;
+    }
+
+    if (state.prepCompleted) {
+      updateOverall(
+        "PERSIAPAN SEBELUMNYA SELESAI - AKTIVASI BELUM TERSEDIA",
+        "status-warning"
+      );
+
+      setStep(3);
+      return;
+    }
+
+    if (state.prepStartedAt) {
+      if (navigator.onLine === false) {
+        state.offlineVerified = true;
+
+        updateOverall(
+          "MELANJUTKAN PERSIAPAN KONSOL",
+          "status-checking"
+        );
+
+        setStep(2);
+        restorePreparation();
         return;
       }
 
-      state.prepStarted = true;
-      startTimer("prep");
-    });
+      // Jika koneksi kembali Online, timer lama dibatalkan.
+      state.prepStartedAt = null;
+      saveProgress();
+    }
+
+    if (navigator.onLine === false) {
+      updateOverall(
+        "KONEKSI OFFLINE TERDETEKSI - MEMERIKSA CACHE",
+        "status-checking"
+      );
+
+      // Pemeriksaan otomatis saat halaman dibuka kembali Offline.
+      await checkOffline();
+      return;
+    }
+
+    state.offlineVerified = false;
+
+    el.offlineButton.disabled = false;
+
+    updateOverall(
+      "CACHE DITEMUKAN - MENUNGGU OFFLINE",
+      "status-success"
+    );
+
+    setStep(1);
   }
 
-  if (elements.cooldownButton) {
-    elements.cooldownButton.addEventListener("click", () => {
-      if (
-        !state.activationConfirmed ||
-        state.cooldownStarted
-      ) {
-        return;
-      }
+  el.cacheButton.addEventListener(
+    "click",
+    prepareCache
+  );
 
-      state.cooldownStarted = true;
-      startTimer("cooldown");
-    });
-  }
+  el.offlineButton.addEventListener(
+    "click",
+    checkOffline
+  );
+
+  el.prepButton.addEventListener(
+    "click",
+    startPreparationTimer
+  );
 
   window.addEventListener("online", () => {
     state.offlineVerified = false;
 
+    if (state.prepCompleted) return;
+
+    stopTimer();
+
+    state.prepStartedAt = null;
+    saveProgress();
+
+    el.prepButton.disabled = true;
+    el.offlineButton.disabled = false;
+
+    el.prepTimer.textContent = "03:00";
+    setProgress(el.prepProgress, 0);
+
     setStatus(
-      elements.offlineStatus,
-      "ONLINE",
+      el.prepStatus,
+      "TERKUNCI",
+      "status-idle"
+    );
+
+    setStatus(
+      el.offlineStatus,
+      "MASIH ONLINE",
       "status-warning"
     );
 
-    elements.offlineHint.textContent =
-      "Koneksi internet terdeteksi kembali.";
+    el.offlineHint.textContent =
+      "Koneksi kembali aktif. Matikan internet dan lakukan pemeriksaan ulang.";
+
+    updateOverall(
+      "MENUNGGU KONEKSI OFFLINE",
+      "status-warning"
+    );
+
+    setStep(state.cacheReady ? 1 : 0);
   });
 
   window.addEventListener("offline", () => {
-    checkOffline();
+    if (
+      state.cacheReady &&
+      !state.prepCompleted &&
+      !state.prepStartedAt
+    ) {
+      checkOffline();
+    }
   });
 
-  initialize();
+  start();
+
 })();

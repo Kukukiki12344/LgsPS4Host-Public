@@ -877,3 +877,86 @@ h2 {
     min-width: 3px;
   }
 }
+
+
+/* ==========================================
+   LGS HOST - SINGLE PANEL WIZARD
+========================================== */
+
+.workflow-step {
+  display: none;
+  margin-bottom: 18px;
+}
+
+.workflow-step.current-step {
+  display: block;
+  animation: lgsPanelEnter 0.3s ease both;
+}
+
+.workflow-step.completed-step,
+.workflow-step.locked-panel {
+  display: none;
+}
+
+@keyframes lgsPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Panel aktif */
+.workflow-step.current-step {
+  border-color: #71303a;
+  box-shadow:
+    0 12px 32px #0002,
+    0 0 24px #ed343d0b;
+}
+
+/* Indikator progress */
+.workflow-item {
+  transition: color 0.2s ease;
+}
+
+.workflow-number {
+  transition: all 0.2s ease;
+}
+
+/* Status panel */
+.status-success {
+  color: var(--green);
+  background: #153528;
+}
+
+.status-warning {
+  color: var(--amber);
+  background: #392b19;
+}
+
+.status-checking {
+  color: #ff858b;
+  background: #401b21;
+}
+
+#cacheProgress {
+  transition: width 0.3s ease;
+}
+
+.completion-message ol {
+  color: #b4d8c5;
+  font-size: 11px;
+  line-height: 1.9;
+  padding-left: 20px;
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-step.current-step {
+    animation: none;
+  }
+}
